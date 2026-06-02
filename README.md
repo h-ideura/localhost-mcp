@@ -24,6 +24,23 @@ Windows で `relay.exe` にしたい場合:
 GOOS=windows GOARCH=amd64 go build -o relay.exe ./cmd/relay
 ```
 
+macOS で配布する場合（`relay`）:
+
+```bash
+# Apple Silicon (M1/M2/M3...)
+GOOS=darwin GOARCH=arm64 go build -o relay_darwin_arm64 ./cmd/relay
+
+# Intel Mac
+GOOS=darwin GOARCH=amd64 go build -o relay_darwin_amd64 ./cmd/relay
+```
+
+（任意）macOS の Universal Binary にする場合:
+
+```bash
+lipo -create -output relay relay_darwin_arm64 relay_darwin_amd64
+chmod +x relay
+```
+
 ### 2) 中継の設定ファイルを作る（下流 MCP の定義）
 任意の場所に `relay.mcp.json` を作成します。
 
@@ -66,6 +83,24 @@ Claude Code の設定ファイル（例: `~/.claude.json`）のトップレベ�
 }
 ```
 
+macOS の設定例（Claude Code の `~/.claude.json`）:
+
+```json
+{
+  "mcpServers": {
+    "localhost-relay-go": {
+      "type": "stdio",
+      "command": "/Applications/localhost-mcp-relay/relay",
+      "args": [
+        "--config",
+        "/Applications/localhost-mcp-relay/relay.mcp.json",
+        "--eager"
+      ]
+    }
+  }
+}
+```
+
 - **`--config`**: 2) で作った `relay.mcp.json` のパス
 - **`--eager`**: 起動時に全下流へ接続（省略すると必要になった時に接続する lazy）
 
@@ -79,4 +114,24 @@ Claude Code の設定ファイル（例: `~/.claude.json`）のトップレベ�
 - **Windows パスの書き方**: JSON では `\` がエスケープになるため、Windows でも `C:/...` 表記が楽です
 - **stdio 下流が起動しない**: `command` が PATH にあるか、`args` が正しいか、単体で起動できるかを確認してください
 - **http_sse が繋がらない**: `url` に到達できるか（ポート、FW、起動順）を確認してください
+
+## macOS での配布メモ（署名・notarize）
+macOS では、配布形態や配布先によっては Gatekeeper 対策として **コード署名 / notarize** が必要になります。
+
+- 署名（Developer ID Application を使う例）:
+
+```bash
+codesign --force --options runtime --timestamp --sign "Developer ID Application: <YOUR TEAM>" ./relay
+codesign -dv --verbose=4 ./relay
+```
+
+- notarize（ZIPで提出する例）:
+
+```bash
+ditto -c -k --sequesterRsrc --keepParent ./relay relay.zip
+xcrun notarytool submit relay.zip --wait --apple-id "<APPLE_ID>" --team-id "<TEAM_ID>" --password "<APP_SPECIFIC_PASSWORD>"
+xcrun stapler staple ./relay
+```
+
+- 配布物の最小構成例: `relay`（バイナリ）＋ `relay.mcp.json`（設定）を同じフォルダに置き、クライアント側の `command` / `--config` で絶対パス指定するのがシンプルです。
 
