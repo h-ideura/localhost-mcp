@@ -15,6 +15,20 @@ import (
 	"localhost-mcp-relay/internal/jsonrpc"
 )
 
+func TestRelay_VersionFlag(t *testing.T) {
+	relay := filepath.Join(t.TempDir(), "relay"+exeSuffix())
+	run(t, "go", "build", "-o", relay, "./cmd/relay")
+
+	out, err := exec.Command(relay, "--version").CombinedOutput()
+	if err != nil {
+		t.Fatalf("--version failed: %v\n%s", err, out)
+	}
+	got := strings.TrimSpace(string(out))
+	if got != "localhost-mcp-relay-go dev" {
+		t.Fatalf("unexpected --version output: %q", got)
+	}
+}
+
 func TestRelay_ListAndCall_RoutedByPrefix(t *testing.T) {
 	tmp := t.TempDir()
 	downA := filepath.Join(tmp, "dummy-a"+exeSuffix())
