@@ -10,36 +10,19 @@
 - **ツール名衝突を回避**: ツール名は常に `server__tool` 形式で公開（例: `fs__readFile`）
 
 ## 最短で動かす（3ステップ）
-### 1) ビルド（単体バイナリ）
-要件: **Go（ビルド時のみ）**
+### 1) バイナリを取得する
+[GitHub Releases](https://github.com/h-ideura/localhost-mcp/releases) から OS / アーキテクチャに合ったアーカイブをダウンロードし、展開します。
 
-```bash
-go test ./...
-go build ./cmd/relay
-```
+| 環境 | ファイル |
+|------|----------|
+| macOS (Apple Silicon) | `relay_darwin_arm64.tar.gz` |
+| macOS (Intel) | `relay_darwin_amd64.tar.gz` |
+| macOS (Universal) | `relay_darwin_universal.tar.gz` |
+| Linux (amd64) | `relay_linux_amd64.tar.gz` |
+| Linux (arm64) | `relay_linux_arm64.tar.gz` |
+| Windows (amd64) | `relay_windows_amd64.exe.zip` |
 
-Windows で `relay.exe` にしたい場合:
-
-```bash
-GOOS=windows GOARCH=amd64 go build -o relay.exe ./cmd/relay
-```
-
-macOS で配布する場合（`relay`）:
-
-```bash
-# Apple Silicon (M1/M2/M3...)
-GOOS=darwin GOARCH=arm64 go build -o relay_darwin_arm64 ./cmd/relay
-
-# Intel Mac
-GOOS=darwin GOARCH=amd64 go build -o relay_darwin_amd64 ./cmd/relay
-```
-
-（任意）macOS の Universal Binary にする場合:
-
-```bash
-lipo -create -output relay relay_darwin_arm64 relay_darwin_amd64
-chmod +x relay
-```
+展開後、実行ファイルを任意の場所に置いてください（以降の例では `relay` / `relay.exe` と呼びます）。
 
 ### 2) 中継の設定ファイルを作る（下流 MCP の定義）
 任意の場所に `relay.mcp.json` を作成します。
@@ -134,4 +117,46 @@ xcrun stapler staple ./relay
 ```
 
 - 配布物の最小構成例: `relay`（バイナリ）＋ `relay.mcp.json`（設定）を同じフォルダに置き、クライアント側の `command` / `--config` で絶対パス指定するのがシンプルです。
+
+## 開発者向け情報
+
+### バージョン管理
+
+バージョン番号の正（source of truth）は **Git タグのみ** です。コード内に `0.1.0` などの番号を直接書かないでください。
+
+- **形式**: [Semantic Versioning](https://semver.org/) に従い、`vMAJOR.MINOR.PATCH`（例: `v0.1.0`）
+- **定義場所**: `internal/version/version.go` の `Version`（ローカルビルド時のデフォルトは `dev`）
+- **Release ビルド**: GitHub Actions がタグ名から先頭の `v` を除いた値を `-ldflags` で注入します（`v0.1.0` → バイナリ上は `0.1.0`）
+- **確認**: `relay --version` または MCP の `serverInfo.version` / 下流への `clientInfo.version`
+
+#### リリース手順
+
+```bash
+git checkout main && git pull
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+タグを push すると [Release ワークフロー](.github/workflows/release.yml) が走り、GitHub Releases にバイナリが公開されます。
+
+#### バージョンを上げる目安
+
+| 変更 | 例 |
+|------|-----|
+| バグ修正のみ | `v0.1.0` → `v0.1.1` |
+| 後方互換の機能追加 | `v0.1.0` → `v0.2.0` |
+| 破壊的変更 | `v0.x` → `v1.0.0` |
+
+#### 運用上の注意
+
+- タグは **main の先端**（またはリリース用ブランチの先端）に付ける
+- 一度 push したタグは付け直さない（問題があれば `v0.1.1` など **新しいタグ** で対応）
+- ローカルで `go build ./cmd/relay` したバイナリは `relay --version` で `dev` と表示される
+
+### ローカル開発
+
+```bash
+go test ./...
+go build ./cmd/relay
+```
 

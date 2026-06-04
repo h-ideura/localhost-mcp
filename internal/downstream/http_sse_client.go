@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"localhost-mcp-relay/internal/jsonrpc"
+	"localhost-mcp-relay/internal/version"
 )
 
 type HttpSseClient struct {
@@ -187,8 +188,8 @@ func (c *HttpSseClient) Initialize(ctx context.Context) error {
 		"protocolVersion": "2025-03-26",
 		"capabilities":    map[string]any{},
 		"clientInfo": map[string]any{
-			"name":    "localhost-mcp-relay-go",
-			"version": "0.1.0",
+			"name":    version.Name,
+			"version": version.Version,
 		},
 	})
 	return err

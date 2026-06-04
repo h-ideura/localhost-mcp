@@ -14,14 +14,22 @@ import (
 	"localhost-mcp-relay/internal/jsonrpc"
 	"localhost-mcp-relay/internal/tools"
 	"localhost-mcp-relay/internal/transport"
+	"localhost-mcp-relay/internal/version"
 )
 
 func main() {
 	var configPath string
 	var eager bool
+	var showVersion bool
 	flag.StringVar(&configPath, "config", "", "path to relay config json (with mcpServers)")
 	flag.BoolVar(&eager, "eager", false, "eagerly connect to all downstream servers at startup")
+	flag.BoolVar(&showVersion, "version", false, "print version and exit")
 	flag.Parse()
+
+	if showVersion {
+		fmt.Printf("%s %s\n", version.Name, version.Version)
+		return
+	}
 
 	if configPath == "" {
 		fmt.Fprintln(os.Stderr, "ERROR: --config is required")
@@ -91,8 +99,8 @@ func handle(req jsonrpc.Request, ds *downstream.Manager, reg *tools.Registry) js
 					"tools": map[string]any{},
 				},
 				"serverInfo": map[string]any{
-					"name":    "localhost-mcp-relay-go",
-					"version": "0.1.0",
+					"name":    version.Name,
+					"version": version.Version,
 				},
 			},
 		}
